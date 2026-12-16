@@ -2,7 +2,7 @@
 // canvas is never tainted. Fonts are self-hosted and loaded before drawing.
 import { dataUrlToBlob } from "./images.ts";
 import type { TierList } from "./model.ts";
-import { SCALE, layout, wrap, type Layout } from "./png.ts";
+import { LABEL_SIZE, LABEL_W, PAD, SCALE, layout, wrap, type Layout } from "./png.ts";
 
 const TITLE_FONT = '600 26px "Outfit", sans-serif';
 const LABEL_FONT = '600 30px "Outfit", sans-serif';
@@ -58,11 +58,18 @@ export async function renderPng(list: TierList, opts: { hidePool: boolean; poolL
     ctx.fillStyle = "#171c27";
     ctx.fillRect(16, r.y, lay.width - 32, r.h);
     ctx.fillStyle = r.color;
-    ctx.fillRect(16, r.y, 120, r.h);
+    ctx.fillRect(PAD, r.y, LABEL_W, r.h);
     ctx.fillStyle = r.text;
-    ctx.font = LABEL_FONT;
+    ctx.font = r.labelSize === LABEL_SIZE ? LABEL_FONT : `600 ${r.labelSize}px "Outfit", sans-serif`;
     ctx.textAlign = "center";
-    ctx.fillText(r.label, 16 + 60, r.y + r.h / 2);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(PAD, r.y, LABEL_W, r.h);
+    ctx.clip();
+    const lh = Math.round(r.labelSize * 1.15);
+    const mid = r.y + r.h / 2 - ((r.labelLines.length - 1) * lh) / 2;
+    r.labelLines.forEach((line, k) => ctx.fillText(line, PAD + LABEL_W / 2, mid + k * lh));
+    ctx.restore();
     for (const c of r.cards) {
       const bmp = bitmaps.get(c.id) ?? null;
       ctx.save();

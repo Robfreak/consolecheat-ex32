@@ -29,7 +29,7 @@ Sortiere Spiele oder Charaktere in Reihen von S bis F: per Ziehen mit Maus oder 
 
 ## Export und Import
 
-- **PNG:** von Hand auf einem Canvas gezeichnet (kein html2canvas), nach `document.fonts.ready` mit den selbst gehosteten Schriften, in **2-facher Auflösung** (2400 px breit). Lange Namen werden mit „…“ gekürzt. „Unsortiert“ lässt sich ausblenden. Bilder sind data-URLs, das Canvas wird nie „tainted“.
+- **PNG:** von Hand auf einem Canvas gezeichnet (kein html2canvas), nach `document.fonts.ready` mit den selbst gehosteten Schriften, in **2-facher Auflösung** (2400 px breit). Beschriftungen der Reihen und „Unsortiert“/„Unsorted“ in der Label-Spalte (120 px): Passt die Beschriftung bei 30 px nicht, wird die Schrift bis auf 16 px verkleinert; passt sie dann immer noch nicht, wird sie auf bis zu zwei Zeilen umgebrochen (an Leerzeichen oder innerhalb eines langen Wortes). Erst danach wird die letzte Zeile mit „…“ gekürzt. So stehen „Unsortiert“, „Unsorted“ und übliche Reihennamen bis etwa 10 Zeichen (auch breite wie „WWWWWWWWWW“) vollständig da. Lange Elementnamen auf den Karten werden weiterhin mit „…“ gekürzt. „Unsortiert“ lässt sich ausblenden. Bilder sind data-URLs, das Canvas wird nie „tainted“.
 - **JSON** (alle Listen, mit Bildern):
 
 ```json

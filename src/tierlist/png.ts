@@ -26,8 +26,53 @@ export function ellipsize(text: string, maxWidth: number, measure: Measure): str
   return lo === 0 ? "…" : chars.slice(0, lo).join("").trimEnd() + "…";
 }
 
+export const LABEL_SIZE = 30;
+export const LABEL_SIZE_MIN = 16;
+export const LABEL_MAX_LINES = 2;
+export const LABEL_PAD = 12;
+
+export type LabelFit = { lines: string[]; size: number };
+
+/**
+ * Fits a row/pool label into maxWidth:
+ * 1. shrink the font from LABEL_SIZE down to LABEL_SIZE_MIN (1 px steps) until the whole label fits on one line;
+ * 2. otherwise wrap into up to LABEL_MAX_LINES lines at LABEL_SIZE_MIN (at spaces, or inside a long word);
+ * 3. only then shorten the last line with "…".
+ * measure is at LABEL_SIZE; widths scale linearly with the font size.
+ */
+export function fitLabel(raw: string, maxWidth: number, measure: Measure): LabelFit {
+  const text = raw || "?";
+  for (let size = LABEL_SIZE; size >= LABEL_SIZE_MIN; size -= 1) {
+    if ((measure(text) * size) / LABEL_SIZE <= maxWidth) return { lines: [text], size };
+  }
+  const size = LABEL_SIZE_MIN;
+  const k = LABEL_SIZE / size; // widths at size, compared against maxWidth: measure(t) <= maxWidth * k
+  const limit = maxWidth * k;
+  const chars = [...text];
+  let best: [string, string] | null = null;
+  let bestScore = -Infinity;
+  for (let i = 1; i < chars.length; i += 1) {
+    const a = chars.slice(0, i).join("").trimEnd();
+    const b = chars.slice(i).join("").trimStart();
+    if (!a || !b || measure(a) > limit || measure(b) > limit) continue;
+    const atSpace = chars[i - 1] === " " || chars[i] === " ";
+    const score = (atSpace ? 1e6 : 0) - Math.abs(measure(a) - measure(b));
+    if (score > bestScore) {
+      bestScore = score;
+      best = [a, b];
+    }
+  }
+  if (best) return { lines: best, size };
+  // Does not fit on two lines: fill the first line, shorten the rest on the second.
+  let cut = 1;
+  while (cut < chars.length && measure(chars.slice(0, cut + 1).join("")) <= limit) cut += 1;
+  const first = chars.slice(0, cut).join("").trimEnd();
+  const rest = chars.slice(cut).join("").trimStart();
+  return { lines: [first, ellipsize(rest, limit, measure)], size };
+}
+
 export type CardBox = { id: string; x: number; y: number; size: number; label: string; image: string | null };
-export type RowBox = { y: number; h: number; label: string; color: string; text: string; cards: CardBox[] };
+export type RowBox = { y: number; h: number; label: string; labelLines: string[]; labelSize: number; color: string; text: string; cards: CardBox[] };
 export type Layout = { width: number; height: number; title: string; rows: RowBox[] };
 
 export function perLine(width = EXPORT_WIDTH): number {
@@ -56,7 +101,8 @@ export function layout(list: TierList, opts: { hidePool: boolean; poolLabel: str
         image: it?.image ?? null,
       };
     });
-    rows.push({ y, h, label: ellipsize(r.label || "?", LABEL_W - 12, opts.labelFont ?? opts.measure), color: r.color, text: textOn(r.color), cards });
+    const fit = fitLabel(r.label || "?", LABEL_W - LABEL_PAD, opts.labelFont ?? opts.measure);
+    rows.push({ y, h, label: fit.lines.join(" "), labelLines: fit.lines, labelSize: fit.size, color: r.color, text: textOn(r.color), cards });
     y += h + GAP;
   }
   return { width: EXPORT_WIDTH, height: y - GAP + PAD, title: ellipsize(list.title || opts.titleFallback, EXPORT_WIDTH - 2 * PAD, opts.labelFont ?? opts.measure), rows };
